@@ -8,7 +8,8 @@ export class BleTransport {
  constructor(log){this.log=log;this.device=null;this.server=null;this.elm=null;this.services=[];this.connecting=false;this.generation=0;this.onDisconnect=this.onDisconnect.bind(this);}
  onDisconnect(){
   this.log("BLE zařízení odpojeno.");this.generation++;
-  if(this.elm)void this.elm.close();this.elm=null;this.server=null;this.device=null;this.connecting=false;if(typeof this.onDisconnected==="function")this.onDisconnected();
+  if(this.elm)void this.elm.close();this.elm=null;this.server=null;this.device=null;this.connecting=false;
+  if(typeof this.onDisconnected==="function")this.onDisconnected();
  }
  async connect(){
   if(!isSecureContext)throw new Error("Bluetooth vyžaduje HTTPS.");
@@ -34,16 +35,23 @@ export class BleTransport {
   this.services=await this.server.getPrimaryServices();const write=[],notify=[],lines=[];
   for(const service of this.services){lines.push("SERVICE "+service.uuid);for(const ch of await service.getCharacteristics()){
    const p=ch.properties;lines.push("  "+ch.uuid+" ["+Object.keys(p).filter(k=>p[k]).join(", ")+"]");
-   if(p.write||p.writeWithoutResponse)write.push(ch);if(p.notify||p.indicate)notify.push(ch);
+   if(p.write||p.writeWithoutResponse)write.push({characteristic:ch,serviceUuid:service.uuid});
+   if(p.notify||p.indicate)notify.push({characteristic:ch,serviceUuid:service.uuid});
   }}
-  this.writeCandidates=write;this.notifyCandidates=notify;this.discoverInfo=lines.join("\n");
-  this.log("GATT: "+this.services.length+" služeb, "+write.length+" write, "+notify.length+" notify.");return this.discoverInfo;
+  this.writeCandidates=write;this.notifyCandidates=notify;
+  this.characteristicPairs=[];
+  for(const w of write)for(const n of notify)if(w.serviceUuid===n.serviceUuid)this.characteristicPairs.push({write:w.characteristic,notify:n.characteristic,serviceUuid:w.serviceUuid});
+  this.discoverInfo=lines.join("\n");
+  this.log("GATT: "+this.services.length+" služeb, "+write.length+" write, "+notify.length+" notify, "+this.characteristicPairs.length+" párů ve stejné službě.");
+  return this.discoverInfo;
  }
  async useCharacteristics(writeUuid,notifyUuid){
   if(!this.server?.connected)throw new Error("Adaptér není připojen.");
-  const write=this.writeCandidates.find(c=>c.uuid===writeUuid)||this.writeCandidates[0];
-  const notify=this.notifyCandidates.find(c=>c.uuid===notifyUuid)||this.notifyCandidates[0];
-  if(!write||!notify)throw new Error("Chybí zapisovací nebo notifikační charakteristika.");
+  const write=this.writeCandidates.find(x=>x.characteristic.uuid===writeUuid)?.characteristic;
+  const notify=this.notifyCandidates.find(x=>x.characteristic.uuid===notifyUuid)?.characteristic;
+  if(!write||!notify)throw new Error("Vybraná GATT charakteristika nebyla nalezena.");
+  const w=this.writeCandidates.find(x=>x.characteristic===write),n=this.notifyCandidates.find(x=>x.characteristic===notify);
+  if(w.serviceUuid!==n.serviceUuid)throw new Error("Zápis a příjem musí být ve stejné BLE službě.");
   if(this.elm)await this.elm.close();this.elm=new Elm327(write,notify);await this.elm.start();return this.elm;
  }
  async disconnect(){
