@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="OBD-II live dashboard pro ELM327 BLE">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>OBD Dashboard</title>
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">VEHICLE TELEMETRY</div><h1>OBD <span>Dashboard</span></h1><div class="vehicle-subtitle">Hyundai i30 CW · 2010 · 1.4 MPI · 80 kW · manuální převodovka</div></div>
+  <div id="connectionPill" class="pill offline"><i></i><span>Odpojeno</span></div>
+</header>
+<main>
+  <section class="toolbar card">
+    <div class="connection-copy"><strong id="adapterName">ELM327 BLE</strong><small id="connectionHint">Připoj adaptér přes Safari + beacio</small></div>
+    <div class="actions">
+      <button id="connectBtn" class="primary">Připojit BLE</button>
+      <button id="disconnectBtn" class="secondary" disabled>Odpojit</button>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Sekce">
+    <button class="tab active" data-tab="dashboard">Přehled</button>
+    <button class="tab" data-tab="live">Živá data</button>
+    <button class="tab" data-tab="diagnostics">Diagnostika</button>
+    <button class="tab" data-tab="settings">Nastavení</button>
+  </nav>
+
+  <section id="dashboard" class="page active">
+    <div class="section-head"><div><div class="eyebrow">REAL-TIME DATA</div><h2>Přístrojová deska</h2></div><span class="muted" id="lastUpdate">Čekám na data</span></div>
+    <div class="metrics">
+      <article class="metric hero"><label>RYCHLOST</label><div class="metric-value"><span id="speed">—</span><small>km/h</small></div><div class="bar"><i id="speedBar"></i></div></article>
+      <article class="metric hero"><label>OTÁČKY MOTORU</label><div class="metric-value"><span id="rpm">—</span><small>RPM</small></div><div class="bar"><i id="rpmBar"></i></div></article>
+      <article class="metric"><label>NAPĚTÍ ADAPTÉRU</label><div class="metric-value"><span id="voltage">—</span><small>V</small></div></article>
+      <article class="metric"><label>CHLADICÍ KAPALINA</label><div class="metric-value"><span id="coolant">—</span><small>°C</small></div></article>
+      <article class="metric"><label>ZATÍŽENÍ MOTORU</label><div class="metric-value"><span id="load">—</span><small>%</small></div></article>
+      <article class="metric"><label>ŠKRTICÍ KLAPKA</label><div class="metric-value"><span id="throttle">—</span><small>%</small></div></article>
+      <article class="metric"><label>NASÁVANÝ VZDUCH</label><div class="metric-value"><span id="intake">—</span><small>°C</small></div></article>
+      <article class="metric"><label>MAF</label><div class="metric-value"><span id="maf">—</span><small>g/s</small></div></article>
+    </div>
+    <article class="card chart-card"><div class="section-head"><div><div class="eyebrow">LIVE GRAPH</div><h3>Rychlost a otáčky</h3></div><span class="muted">Posledních 60 vzorků</span></div><canvas id="trendChart" height="150"></canvas><div class="legend"><span><i class="blue"></i>Rychlost</span><span><i class="orange"></i>RPM / 100</span></div></article>
+  </section>
+
+  <section id="live" class="page">
+    <div class="section-head"><div><div class="eyebrow">SUPPORTED PARAMETERS</div><h2>Živá data PID</h2></div><button id="refreshPid" class="secondary small">Obnovit podporu PID</button></div>
+    <div class="card table-wrap"><table><thead><tr><th>Parametr</th><th>PID</th><th>Hodnota</th><th>Stav</th></tr></thead><tbody id="pidRows"></tbody></table></div>
+    <p class="note">Dostupnost PID závisí na řídicí jednotce vozidla. Některé hodnoty nejsou podporovány každým autem.</p>
+  </section>
+
+  <section id="diagnostics" class="page">
+    <div class="section-head"><div><div class="eyebrow">ENGINE CONTROL UNIT</div><h2>Diagnostika závad</h2></div></div>
+    <div class="card diagnostic-actions"><div><strong>Chybové kódy motoru</strong><small>Standardní OBD-II režim 03</small></div><button id="readDtc" class="primary" disabled>Načíst DTC</button></div>
+    <div id="dtcResult" class="card dtc-result">Připoj adaptér a načti závady.</div>
+    <div class="card diagnostic-actions"><div><strong>Vymazání chyb</strong><small>Režim 04 – může vymazat readiness a freeze-frame data.</small></div><button id="clearDtc" class="danger" disabled>Vymazat DTC</button></div>
+    <p class="note warning">Mazání závad prováděj pouze po diagnostice a opravě příčiny. Před vymazáním si kódy ulož.</p>
+  </section>
+
+  <section id="settings" class="page">
+    <div class="section-head"><div><div class="eyebrow">CONFIGURATION</div><h2>Nastavení adaptéru</h2></div></div>
+    <article class="card settings-card">
+      <h3>BLE GATT rozhraní</h3>
+      <p class="muted">Po připojení se zobrazí nalezené služby a charakteristiky. U neznámých klonů ELM327 může být nutné vybrat zapisovací a notifikační charakteristiku ručně.</p>
+      <label for="writeChar">Charakteristika pro zápis</label><select id="writeChar"><option value="">Automaticky / nevybráno</option></select>
+      <label for="notifyChar">Charakteristika pro příjem</label><select id="notifyChar"><option value="">Automaticky / nevybráno</option></select>
+      <button id="applyGatt" class="secondary">Použít výběr</button>
+      <div id="gattInfo" class="gatt-info">Zatím bez BLE spojení.</div>
+    </article>
+    <article class="card settings-card">
+      <h3>Diagnostické dotazy</h3>
+      <label for="pollRate">Interval dotazování</label>
+      <select id="pollRate"><option value="500">500 ms – rychlý</option><option value="1000" selected>1 000 ms – vyvážený</option><option value="2000">2 000 ms – úsporný</option></select>
+      <label class="check"><input id="demoMode" type="checkbox"> Zapnout demonstrační data (bez adaptéru)</label>
+      <button id="exportCsv" class="secondary">Exportovat aktuální data CSV</button>
+    </article>
+    <article class="card settings-card">
+      <h3>Informace</h3>
+      <p class="muted">OBD Dashboard · prototyp 0.2.1</p>
+      <p class="muted">Data zůstávají v zařízení. Aplikace neposílá telemetrii na server.</p>
+    </article>
+  </section>
+  <div id="log" class="log" aria-live="polite"><span>LOG</span><div id="logLines">Aplikace připravena.</div></div>
+</main>
+<footer>OBD Dashboard <span>·</span> lokální diagnostika</footer>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

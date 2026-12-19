@@ -1,0 +1,11 @@
+{
+  "name": "OBD Dashboard – Hyundai i30 CW",
+  "short_name": "OBD",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "description": "OBD-II dashboard pro Hyundai i30 CW 1.4 MPI s ELM327 BLE",
+  "icons": []
+}
