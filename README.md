@@ -19,4 +19,7 @@ Aplikace používá standardní `navigator.bluetooth.requestDevice`; beacio SDK 
 - Zařazený převodový stupeň nelze standardním OBD-II spolehlivě zjistit.
 - S aplikací nemanipuluj za jízdy.
 
-GitHub Pages nasazení z větve `main`; service worker cache používá verzi v04. Po nasazení obnov stránku v Safari.
+GitHub Pages nasazení z větve `main`; service worker cache používá verzi v06. Po nasazení obnov stránku v Safari.
+
+## Stabilita mini adaptéru ELM327 v2.1
+Verze v06 používá sekvenční příkazy, po timeoutu zastaví relaci (aby se opožděná odpověď nepřiřadila jinému PID), omezuje frekvenci doplňkových PID a přijímá ATRV pouze v rozsahu 6–18 V. Pokud ECU neposkytne bitmapu podporovaných PID, dotazuje se jen RPM, rychlosti a teploty chladicí kapaliny. Po timeoutu je nutné adaptér odpojit a znovu připojit.
