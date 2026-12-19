@@ -3,7 +3,7 @@ export class Elm327 {
   constructor(writeCharacteristic, notifyCharacteristic) {
     this.writeChar=writeCharacteristic; this.notifyChar=notifyCharacteristic;
     this.decoder=new TextDecoder(); this.pending=""; this.waiter=null;
-    this.queue=Promise.resolve(); this.closed=false;
+    this.queue=Promise.resolve(); this.closed=false; this.desynchronized=false;
     this.handleNotify=this.handleNotify.bind(this);
   }
   async start() {
@@ -27,13 +27,14 @@ export class Elm327 {
   }
   async _command(command,timeoutMs) {
     if(this.closed)throw new Error("ELM relace je uzavřena.");
+    if(this.desynchronized)throw new Error("ELM komunikace ztratila synchronizaci po timeoutu. Odpoj adaptér a připoj jej znovu.");
     if(this.waiter)throw new Error("Předchozí ELM příkaz ještě nebyl dokončen.");
     this.pending="";
     let cancelWait=()=>{};
     const response=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{
-        this.waiter=null;this.pending="";
-        reject(new Error("Timeout ELM příkazu "+command));
+        this.waiter=null;this.pending="";this.desynchronized=true;
+        reject(new Error("Timeout ELM příkazu "+command+"; relace zastavena kvůli ochraně před záměnou odpovědí."));
       },timeoutMs);
       cancelWait=()=>clearTimeout(timer);
       this.waiter=value=>{clearTimeout(timer);resolve(value);};
@@ -47,14 +48,14 @@ export class Elm327 {
       else
         throw new Error("GATT charakteristika nepodporuje zápis.");
     } catch(error) {
-      cancelWait();this.waiter=null;this.pending="";throw error;
+      cancelWait();this.waiter=null;this.pending="";this.desynchronized=true;throw error;
     }
     return (await response).replace(/\0/g,"").trim();
   }
   async initialize() {
     const result=[];
-    for(const cmd of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATAT1","ATST32","ATSP0"])
-      result.push([cmd,await this.command(cmd,cmd==="ATZ"?5000:2500)]);
+    for(const cmd of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATAT1","ATST64","ATSP0"])
+      result.push([cmd,await this.command(cmd,cmd==="ATZ"?6000:3000)]);
     return result;
   }
   async close() {
