@@ -29,11 +29,13 @@ export class Elm327 {
     if(this.closed)throw new Error("ELM relace je uzavřena.");
     if(this.waiter)throw new Error("Předchozí ELM příkaz ještě nebyl dokončen.");
     this.pending="";
+    let cancelWait=()=>{};
     const response=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{
-        if(this.waiter){this.waiter=null;this.pending="";}
+        this.waiter=null;this.pending="";
         reject(new Error("Timeout ELM příkazu "+command));
       },timeoutMs);
+      cancelWait=()=>clearTimeout(timer);
       this.waiter=value=>{clearTimeout(timer);resolve(value);};
     });
     try {
@@ -45,7 +47,7 @@ export class Elm327 {
       else
         throw new Error("GATT charakteristika nepodporuje zápis.");
     } catch(error) {
-      this.waiter=null;this.pending="";throw error;
+      cancelWait();this.waiter=null;this.pending="";throw error;
     }
     return (await response).replace(/\0/g,"").trim();
   }
