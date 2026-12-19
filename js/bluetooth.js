@@ -8,7 +8,7 @@ export class BleTransport {
  constructor(log){this.log=log;this.device=null;this.server=null;this.elm=null;this.services=[];this.connecting=false;this.generation=0;this.onDisconnect=this.onDisconnect.bind(this);}
  onDisconnect(){
   this.log("BLE zařízení odpojeno.");this.generation++;
-  if(this.elm)void this.elm.close();this.elm=null;this.server=null;this.device=null;this.connecting=false;
+  if(this.elm)void this.elm.close();this.elm=null;this.server=null;this.device=null;this.connecting=false;if(typeof this.onDisconnected==="function")this.onDisconnected();
  }
  async connect(){
   if(!isSecureContext)throw new Error("Bluetooth vyžaduje HTTPS.");
