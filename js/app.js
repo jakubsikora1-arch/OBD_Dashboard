@@ -31,7 +31,7 @@ function renderPidRows(){const body=$("pidRows");body.innerHTML="";for(const key
 async function queryPid(key){
  const p=PID[key],raw=await elm.command(hexPid(p.id));
  const bytes=parsePidResponse(raw,p.id);
- if(!bytes||bytes.length<(p.id===0x0C||p.id===0x10||p.id===0x42?2:1))return null;
+ if(!bytes||bytes.length<(p.id===0x0C||p.id===0x10||p.id===0x42||p.id===0x5E?2:1))return null;
  const value=p.decode(bytes);
  return Number.isFinite(value)?value:null;
 }
