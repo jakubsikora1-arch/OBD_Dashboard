@@ -26,17 +26,18 @@ async function queryPid(key){
  return Number.isFinite(value)?value:null;
 }
 let optionalCursor=0,pollCycles=0;
-const fastKeys=["rpm","speed","coolant"];
-const optionalKeys=["load","throttle","intake","maf","stft","ltft","map","timing","o2b1s1","o2b1s2","voltageEcu"];
+const fastKeys=["rpm","speed"];
+const optionalKeys=["coolant","load","throttle","intake","maf","stft","ltft","map","timing","o2b1s1","o2b1s2","voltageEcu"];
 async function poll(){
  if(!elm||busy||actionBusy)return;
  busy=true;const activeElm=elm;
  try{
-  const keysThisCycle=[...fastKeys,...Array.from({length:2},(_,i)=>optionalKeys[(optionalCursor+i)%optionalKeys.length])];
-  optionalCursor=(optionalCursor+2)%optionalKeys.length;pollCycles++;
+  const keysThisCycle=[...fastKeys];
+  if(pollCycles%2===0)keysThisCycle.push(optionalKeys[optionalCursor%optionalKeys.length]);
+  optionalCursor=(optionalCursor+1)%optionalKeys.length;pollCycles++;
   for(const key of keysThisCycle){
    if(!elm||elm!==activeElm)break;
-   const pid=PID[key].id;if(supported.size&&!supported.has(pid))continue;
+   const pid=PID[key].id;if(!supported.has(pid))continue;
    try{
     const value=await queryPid(key);
     if(value===null){const state=$("state-"+key);if(state)state.textContent="Bez platné odpovědi";continue;}
@@ -48,16 +49,19 @@ async function poll(){
   }
   if(elm===activeElm&&pollCycles%3===1){
    try{
-    const raw=await elm.command("ATRV",1800);
-    const match=raw.match(/(?:^|[\r\n\s])([0-9]{1,2}(?:\.[0-9]{1,2})?)\s*V(?:$|[\r\n\s])/i);
-    if(match){const voltage=Number(match[1]);if(voltage>=6&&voltage<=18)setValue("voltage",voltage);else{setValue("voltage",NaN);log("ATRV mimo povolený rozsah 6–18 V.");}}
-    else{setValue("voltage",NaN);log("ATRV: neplatný formát odpovědi: "+raw.slice(0,60));}
+    const raw=await elm.command("ATRV",2500);
+    const clean=raw.replace(/ATRV/gi,"").replace(/[\r\n]+/g," ").trim();
+    const match=clean.match(/(?:^|\s)([0-9]{1,2}(?:\.[0-9]{1,2})?)\s*V(?:\s|$)/i);
+    const voltage=match?Number(match[1]):NaN;
+    if(Number.isFinite(voltage)&&voltage>=6&&voltage<=18)setValue("voltage",voltage);
+    else{setValue("voltage",NaN);log("ATRV: neplatná odpověď adaptéru: "+clean.slice(0,60));}
    }catch(e){setValue("voltage",NaN);log("Napětí adaptéru: "+e.message);}
   }
   if(elm===activeElm){$("lastUpdate").textContent="Aktualizováno "+new Date().toLocaleTimeString();addSample();}
  }finally{
   busy=false;
-  if(elm===activeElm)pollTimer=setTimeout(poll,Math.max(300,Number($("pollRate").value)||1000));
+  if(elm===activeElm&&!elm.desynchronized)pollTimer=setTimeout(poll,Math.max(500,Number($("pollRate").value)||1000));
+  else if(elm===activeElm&&elm.desynchronized){log("Měření zastaveno kvůli ztrátě synchronizace ELM327. Odpoj a znovu připoj adaptér.");status(false);}
  }
 }
 async function loadSupported(){
