@@ -19,6 +19,7 @@ export const PID = {
   load:{id:0x04,name:"Vypočtené zatížení motoru",unit:"%",decode:b=>b[0]*100/255,group:"Motor"},
   throttle:{id:0x11,name:"Poloha škrticí klapky",unit:"%",decode:b=>b[0]*100/255,group:"Motor"},
   maf:{id:0x10,name:"Průtok vzduchu MAF",unit:"g/s",decode:b=>(b[0]*256+b[1])/100,group:"Směs"},
+  fuelRate:{id:0x5E,name:"Průtok paliva motorem",unit:"L/h",decode:b=>(b[0]*256+b[1])*0.05,group:"Spotřeba"},
   fuel:{id:0x2F,name:"Hladina paliva",unit:"%",decode:b=>b[0]*100/255,group:"Jízda"},
   stft:{id:0x06,name:"Krátkodobá korekce paliva B1 (STFT)",unit:"%",decode:b=>trim(b[0]),group:"Směs"},
   ltft:{id:0x07,name:"Dlouhodobá korekce paliva B1 (LTFT)",unit:"%",decode:b=>trim(b[0]),group:"Směs"},
