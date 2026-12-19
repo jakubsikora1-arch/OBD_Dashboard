@@ -16,7 +16,7 @@
 </header>
 <main>
   <section class="toolbar card">
-    <div class="connection-copy"><strong id="adapterName">ELM327 BLE</strong><small id="connectionHint">Připoj adaptér přes Safari + beacio</small></div>
+    <div class="connection-copy"><strong id="adapterName">ELM327 BLE</strong><small id="connectionHint">Připoj adaptér přes Safari + beacio</small><small id="bluetoothSupport" class="support-state">Kontrola Bluetooth…</small></div>
     <div class="actions">
       <button id="connectBtn" class="primary">Připojit BLE</button>
       <button id="disconnectBtn" class="secondary" disabled>Odpojit</button>
@@ -82,6 +82,7 @@
       <p class="muted">Data zůstávají v zařízení. Aplikace neposílá telemetrii na server.</p>
     </article>
   </section>
+  <article class="card settings-card trip-card"><h3>Záznam jízdy</h3><p class="muted">Lokální záznam vzorků rychlosti, otáček, teploty, zatížení a MAF. Safari může při uspání stránku pozastavit.</p><div class="trip-actions"><button id="tripStart" class="primary" disabled>Spustit záznam</button><button id="tripStop" class="secondary" disabled>Ukončit záznam</button><button id="tripExport" class="secondary">Export jízd CSV</button></div><div id="tripStatus" class="muted">Záznam vypnutý.</div></article>
   <div id="log" class="log" aria-live="polite"><span>LOG</span><div id="logLines">Aplikace připravena.</div></div>
 </main>
 <footer>OBD Dashboard <span>·</span> lokální diagnostika</footer>
