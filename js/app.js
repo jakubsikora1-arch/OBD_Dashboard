@@ -49,7 +49,7 @@ async function poll(){
   if(elm===activeElm&&pollCycles%3===1){
    try{
     const raw=await elm.command("ATRV",1800);
-    const match=raw.match(/(?:^|[\\r\\n\\s])([0-9]{1,2}(?:\\.[0-9]{1,2})?)\\s*V(?:$|[\\r\\n\\s])/i);
+    const match=raw.match(/(?:^|[\r\n\s])([0-9]{1,2}(?:\.[0-9]{1,2})?)\s*V(?:$|[\r\n\s])/i);
     if(match){const voltage=Number(match[1]);if(voltage>=6&&voltage<=18)setValue("voltage",voltage);else{setValue("voltage",NaN);log("ATRV mimo povolený rozsah 6–18 V.");}}
     else{setValue("voltage",NaN);log("ATRV: neplatný formát odpovědi: "+raw.slice(0,60));}
    }catch(e){setValue("voltage",NaN);log("Napětí adaptéru: "+e.message);}
