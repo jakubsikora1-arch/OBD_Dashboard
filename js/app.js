@@ -37,7 +37,8 @@ async function poll(){
   optionalCursor=(optionalCursor+1)%optionalKeys.length;pollCycles++;
   for(const key of keysThisCycle){
    if(!elm||elm!==activeElm)break;
-   const pid=PID[key].id;if(!supported.has(pid))continue;
+   const pid=PID[key].id;if(supported.size&&!supported.has(pid))continue;
+   if(!supported.size&&!["rpm","speed","coolant"].includes(key))continue;
    try{
     const value=await queryPid(key);
     if(value===null){const state=$("state-"+key);if(state)state.textContent="Bez platné odpovědi";continue;}
@@ -45,9 +46,9 @@ async function poll(){
     const row=$("row-"+key),state=$("state-"+key);
     if(row)row.textContent=`${value.toFixed(1)} ${PID[key].unit}`;
     if(state)state.textContent="Dostupné";
-   }catch(e){const state=$("state-"+key);if(state)state.textContent="Timeout / chyba";log(`${PID[key].name}: ${e.message}`);}
+   }catch(e){const state=$("state-"+key);if(state)state.textContent="Timeout / chyba";log(`${PID[key].name}: ${e.message}`);if(elm?.desynchronized)break;}
   }
-  if(elm===activeElm&&pollCycles%3===1){
+  if(elm===activeElm&&!elm.desynchronized&&pollCycles%5===1){
    try{
     const raw=await elm.command("ATRV",2500);
     const clean=raw.replace(/ATRV/gi,"").replace(/[\r\n]+/g," ").trim();
