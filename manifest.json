@@ -7,5 +7,12 @@
   "background_color": "#0b1220",
   "theme_color": "#0b1220",
   "description": "OBD-II dashboard pro Hyundai i30 CW 1.4 MPI s ELM327 BLE",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
